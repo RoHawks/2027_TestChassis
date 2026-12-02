@@ -59,7 +59,7 @@ public class Robot extends TimedRobot {
         results.addAll(ComponentVerifier.verify(m_robotContainer.drivetrain));
         results.add(ComponentVerifier.verifyComponent("Battery", "Battery", "", () -> {
             double voltage = RobotController.getBatteryVoltage();
-            if (voltage < 12.2) throw new RuntimeException("Voltage is " + voltage + " V, which is below expected.");
+            if (voltage < 12.2) throw new RuntimeException("Voltage is " + voltage + " V, which is below expected.", new Throwable("FAILURE"));
         }));
 
         verify();
@@ -124,17 +124,24 @@ public class Robot extends TimedRobot {
 
     private final NetworkTable verification = NetworkTableInstance.getDefault().getTable("Component Verification");
     private void verify() {
-        if (results.isEmpty()) return;
+        Thread thread = new Thread(() -> {
+            try {
+                Thread.sleep(15000);
+            } catch (InterruptedException ignored) {}
+            if (results.isEmpty()) return;
 
-        results.sort(Comparator.comparingInt((v) -> v.status().ordinal()));
-        for (ComponentVerifier.VerificationResult result : results) {
-            //Either get the name from the HashMap or just use the provided name
-            verification.getEntry(result.subsystem() + "/" + busNames.getOrDefault(result.name(), result.name())).setString(result.message());
-        }
+            results.sort(Comparator.comparingInt((v) -> v.status().ordinal()));
+            for (ComponentVerifier.VerificationResult result : results) {
+                //Either get the name from the HashMap or just use the provided name
+                verification.getEntry(result.subsystem() + "/" + busNames.getOrDefault(result.name(), result.name())).setString(result.message());
+            }
 
-        Status status = results.get(results.size() - 1).status();
+            Status status = results.get(results.size() - 1).status();
 
-        SmartDashboard.putString("Component Verification", status.message);
-        lights.display(status.color);
+            SmartDashboard.putString("Component Verification", status.message);
+            lights.display(status.color);
+        });
+
+        thread.start();
     }
 }
