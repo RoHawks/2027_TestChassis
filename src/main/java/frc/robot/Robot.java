@@ -57,7 +57,7 @@ public class Robot extends TimedRobot {
     @Override
     public void robotInit() {
         results.addAll(ComponentVerifier.verify(m_robotContainer.drivetrain));
-        results.add(ComponentVerifier.verifyComponent("Battery", "Battery", "", () -> {
+        results.add(ComponentVerifier.verifyComponent("Battery", "Battery", () -> {
             double voltage = RobotController.getBatteryVoltage();
             if (voltage < 12.2) throw new RuntimeException("Voltage is " + voltage + " V, which is below expected.", new Throwable("FAILURE"));
         }));
