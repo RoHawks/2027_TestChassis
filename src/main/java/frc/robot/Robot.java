@@ -6,6 +6,7 @@ package frc.robot;
 
 import com.ctre.phoenix6.HootAutoReplay;
 import edu.wpi.first.networktables.*;
+import edu.wpi.first.wpilibj.Filesystem;
 import edu.wpi.first.wpilibj.RobotController;
 import edu.wpi.first.wpilibj.TimedRobot;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
@@ -41,7 +42,7 @@ public class Robot extends TimedRobot {
         lights = new Lights(1, 18);
 
         //Pull the CAN ID to name pairings from the can.bus file and store them
-        try (FileReader reader = new FileReader("src/main/java/frc/robot/verification/can.bus")) {
+        try (FileReader reader = new FileReader(Filesystem.getDeployDirectory() + "/can.bus")) {
             StringBuilder builder = new StringBuilder();
             int i;
 
@@ -133,7 +134,8 @@ public class Robot extends TimedRobot {
             results.sort(Comparator.comparingInt((v) -> v.status().ordinal()));
             for (ComponentVerifier.VerificationResult result : results) {
                 //Either get the name from the HashMap or just use the provided name
-                verification.getEntry(result.subsystem() + "/" + busNames.getOrDefault(result.name(), result.name())).setString(result.message());
+                if (result.status() != Status.SUCCESS)
+                    verification.getEntry(result.subsystem() + "/" + busNames.getOrDefault(result.name(), result.name())).setString(result.message());
             }
 
             Status status = results.get(results.size() - 1).status();
