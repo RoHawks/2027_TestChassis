@@ -170,7 +170,7 @@ public class TunerConstants {
     private static final int kBackRightDriveMotorId = 30;
     private static final int kBackRightSteerMotorId = 5;
     private static final int kBackRightEncoderId = 43;
-    private static final Angle kBackRightEncoderOffset = Rotations.of(0.037841796875);
+    private static final Angle kBackRightEncoderOffset = Rotations.of(0.05759296875);
     private static final boolean kBackRightSteerMotorInverted = false;
     private static final boolean kBackRightEncoderInverted = true;
 
