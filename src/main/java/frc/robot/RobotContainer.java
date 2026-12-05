@@ -22,6 +22,7 @@ import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
 
 public class RobotContainer {
+    private final SendableChooser<Command> autoChooser;
     private double MaxSpeed = 0.1 * TunerConstants.kSpeedAt12Volts.in(MetersPerSecond); // kSpeedAt12Volts desired top speed
     private double MaxAngularRate = RotationsPerSecond.of(0.75).in(RadiansPerSecond); // 3/4 of a rotation per second max angular velocity
 
@@ -40,6 +41,12 @@ public class RobotContainer {
 
     public RobotContainer() {
         configureBindings();
+        // instantiate in constructor to load at boot
+        // broken auto file --> program crashes b/c of runtime exception
+        // fix tbd
+        autoChooser = AutoBuilder.buildAutoChooser();
+
+        //SmartDashboard.putData("Auto Chooser", autoChooser);
     }
 
     private void configureBindings() {
@@ -81,7 +88,8 @@ public class RobotContainer {
 
     public Command getAutonomousCommand() {
         try {
-            return AutoBuilder.followPath(PathPlannerPath.fromPathFile("Straight Line"));
+            //automatically populated w/ all autos
+            return autoChooser.getSelected();
         } catch (Exception e) {
             //Once the verification system is merged into this, switch to loading the path at the start and checking then
             //so we aren't waiting for auto to start to see if everything is working.
