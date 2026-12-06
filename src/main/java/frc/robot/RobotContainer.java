@@ -10,19 +10,19 @@ import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 import com.pathplanner.lib.auto.AutoBuilder;
 import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
+import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
 import edu.wpi.first.wpilibj2.command.button.RobotModeTriggers;
 import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine.Direction;
 
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
+import frc.robot.verification.ComponentVerifier;
 
 public class RobotContainer {
-    private final SendableChooser<Command> autoChooser;
+    private SendableChooser<Command> autoChooser;
     private double MaxSpeed = 0.1 * TunerConstants.kSpeedAt12Volts.in(MetersPerSecond); // kSpeedAt12Volts desired top speed
     private double MaxAngularRate = RotationsPerSecond.of(0.75).in(RadiansPerSecond); // 3/4 of a rotation per second max angular velocity
 
@@ -46,12 +46,13 @@ public class RobotContainer {
 
     public RobotContainer() {
         configureBindings();
-        // instantiate in constructor to load at boot
-        // broken auto file --> program crashes b/c of runtime exception
-        // fix tbd
-        autoChooser = AutoBuilder.buildAutoChooser();
+        try {
+            autoChooser = AutoBuilder.buildAutoChooser();
 
-        //SmartDashboard.putData("Auto Chooser", autoChooser);
+            SmartDashboard.putData("Auto Chooser", autoChooser);
+        } catch (Exception e) {
+            Robot.RESULTS.add(new ComponentVerifier.VerificationResult(ComponentVerifier.VerificationResult.Status.FAILURE, "The chooser failed to build.", "AutoChooser", "Autonomous"));
+        }
     }
 
     private void configureBindings() {
@@ -104,15 +105,6 @@ public class RobotContainer {
     }
 
     public Command getAutonomousCommand() {
-        try {
-            //automatically populated w/ all autos
-            return autoChooser.getSelected();
-        } catch (Exception e) {
-            //Once the verification system is merged into this, switch to loading the path at the start and checking then
-            //so we aren't waiting for auto to start to see if everything is working.
-            DriverStation.reportError("The auto path did not load, this is really bad.", e.getStackTrace());
-
-            return Commands.none();
-        }
+        return autoChooser.getSelected();
     }
 }

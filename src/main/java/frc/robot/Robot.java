@@ -31,7 +31,7 @@ public class Robot extends TimedRobot {
 
     private final Lights lights;
 
-    private final List<ComponentVerifier.VerificationResult> results = new ArrayList<>();
+    public static final List<ComponentVerifier.VerificationResult> RESULTS = new ArrayList<>();
 
     /* log and replay timestamp and joystick data */
     private final HootAutoReplay m_timeAndJoystickReplay = new HootAutoReplay()
@@ -58,8 +58,8 @@ public class Robot extends TimedRobot {
 
     @Override
     public void robotInit() {
-        results.addAll(ComponentVerifier.verify(m_robotContainer.drivetrain));
-        results.add(ComponentVerifier.verifyComponent("Battery", "Battery", () -> {
+        RESULTS.addAll(ComponentVerifier.verify(m_robotContainer.drivetrain));
+        RESULTS.add(ComponentVerifier.verifyComponent("Battery", "Battery", () -> {
             double voltage = RobotController.getBatteryVoltage();
             if (voltage < 12.2) throw new RuntimeException("Voltage is " + voltage + " V, which is below expected.", new Throwable("FAILURE"));
         }));
@@ -134,16 +134,16 @@ public class Robot extends TimedRobot {
             try {
                 Thread.sleep(15000);
             } catch (InterruptedException ignored) {}
-            if (results.isEmpty()) return;
+            if (RESULTS.isEmpty()) return;
 
-            results.sort(Comparator.comparingInt((v) -> v.status().ordinal()));
-            for (ComponentVerifier.VerificationResult result : results) {
+            RESULTS.sort(Comparator.comparingInt((v) -> v.status().ordinal()));
+            for (ComponentVerifier.VerificationResult result : RESULTS) {
                 //Either get the name from the HashMap or just use the provided name
                 if (result.status() != Status.SUCCESS)
                     verification.getEntry(result.subsystem() + "/" + busNames.getOrDefault(result.name(), result.name())).setString(result.message());
             }
 
-            Status status = results.get(results.size() - 1).status();
+            Status status = RESULTS.get(RESULTS.size() - 1).status();
 
             SmartDashboard.putString("Component Verification", status.message);
             lights.display(status.color);

@@ -33,8 +33,9 @@ import edu.wpi.first.wpilibj.RobotController;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Subsystem;
 import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
-
+import frc.robot.Robot;
 import frc.robot.generated.TunerConstants.TunerSwerveDrivetrain;
+import frc.robot.verification.ComponentVerifier;
 import frc.robot.verification.Verifiable;
 
 /**
@@ -160,7 +161,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
                     this
             );
         } catch (Exception e) {
-            //Similar thing as the other one, add this into the verify list once that system is merged in
+            Robot.RESULTS.add(new ComponentVerifier.VerificationResult(ComponentVerifier.VerificationResult.Status.FAILURE, "The AutoBuilder failed to configure properly.", "AutoBuilder.configure", "Autonomous"));
         }
     }
 
