@@ -38,25 +38,26 @@ import edu.wpi.first.wpilibj2.command.button.Trigger;
 
 public class Elevator extends SubsystemBase {
     /** Position setpoints for the elevator. */
-    public enum Setpoint {
-        Ground(Rotations.of(0)),
-        Top(Rotations.of(5.56)),
-        Middle(Rotations.of(2.78));
-
-        /** The position target of the setpoint in angular units. */
-        public final Angle target;
-        /** The position target of the setpoint in linear units. */
-        public final Distance targetDist;
-
-        private Setpoint(Angle target) {
-            this.target = target;
-            this.targetDist = kDrumRadius.times(target.in(Radians));
-        }
-        private Setpoint(Distance target) {
-            this.target = Radians.of(target.div(kDrumRadius).magnitude());
-            this.targetDist = target;
-        }
-    }
+//    public class Setpoint {
+//        Ground(Rotations.of(0)),
+//        Top(Rotations.of(5.56)),
+//        Middle(Rotations.of(2.78));
+//
+//        /** The position target of the setpoint in angular units. */
+//        public final Angle target;
+//        /** The position target of the setpoint in linear units. */
+//        public final Distance targetDist;
+//
+//        Setpoint(Angle target) {
+//            this.target = target;
+//            this.targetDist = kDrumRadius.times(target.in(Radians));
+//        }
+//        Setpoint(Distance target) {
+//            this.target = Radians.of(target.div(kDrumRadius).magnitude());
+//            this.targetDist = target;
+//        }
+//    }
+    public record Setpoint(Angle target) {}
 
     private static final int kNumConfigAttempts = 2;
 
@@ -159,7 +160,7 @@ public class Elevator extends SubsystemBase {
             if (status.isOK()) break;
         }
 
-        // setDefaultCommand(holdPosition());
+        setDefaultCommand(holdPosition());
 
         SmartDashboard.putData("Elevator", mech2d);
 
@@ -195,11 +196,9 @@ public class Elevator extends SubsystemBase {
      * @return Command to run
      */
     public Command holdPosition() {
-        return runOnce(() ->
-            setpointRequest.withPosition(motor_id_20Position.getValue())
-        ).andThen(run(() -> {
+        return run(() -> {
             motor_id_20.setControl(setpointRequest);
-        }));
+        });
     }
 
     /**
@@ -209,8 +208,16 @@ public class Elevator extends SubsystemBase {
      * @return Command to run
      */
     public Command goToSetpoint(Supplier<Setpoint> setpoint) {
+        return runOnce(() -> setpointRequest.withPosition(setpoint.get().target))
+                .andThen(run(() -> {
+                    motor_id_20.setControl(setpointRequest);
+                }));
+    }
+
+    public Command changeSetpoint(double delta) {
         return run(() -> {
-            setpointRequest.withPosition(setpoint.get().target);
+            setpointRequest.withPosition(Rotations.of(Math.max(Math.min(setpointRequest.Position + delta, 4), 0)));
+
             motor_id_20.setControl(setpointRequest);
         });
     }

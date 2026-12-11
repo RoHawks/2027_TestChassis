@@ -6,6 +6,7 @@ package frc.robot;
 
 import com.ctre.phoenix6.HootAutoReplay;
 import edu.wpi.first.networktables.*;
+import edu.wpi.first.units.Units;
 import edu.wpi.first.wpilibj.Filesystem;
 import edu.wpi.first.wpilibj.RobotController;
 import edu.wpi.first.wpilibj.TimedRobot;
@@ -46,10 +47,9 @@ public class Robot extends TimedRobot {
         lights = new Lights(1, 18);
         elevator = new Elevator();
 
-        m_robotContainer.joystick.povLeft().onTrue(elevator.goToSetpoint(() -> Elevator.Setpoint.Middle));
-        m_robotContainer.joystick.povUp().onTrue(elevator.goToSetpoint(() -> Elevator.Setpoint.Top));
-        m_robotContainer.joystick.povDown().onTrue(elevator.goToSetpoint(() -> Elevator.Setpoint.Ground));
-
+        m_robotContainer.joystick.povLeft().onTrue(elevator.goToSetpoint(() -> new Elevator.Setpoint(Units.Rotations.of(4))));
+        m_robotContainer.joystick.povUp().whileTrue(elevator.changeSetpoint(0.05));
+        m_robotContainer.joystick.povDown().whileTrue(elevator.changeSetpoint(-0.05));
 
         //Pull the CAN ID to name pairings from the can.bus file and store them
         try (FileReader reader = new FileReader(Filesystem.getDeployDirectory() + "/can.bus")) {
