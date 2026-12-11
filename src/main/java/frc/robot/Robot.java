@@ -13,6 +13,8 @@ import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj.util.Color;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
+import edu.wpi.first.wpilibj2.command.Commands;
+import frc.robot.subsystems.Elevator;
 import frc.robot.subsystems.Lights;
 import frc.robot.verification.ComponentVerifier;
 import frc.robot.verification.ComponentVerifier.VerificationResult.Status;
@@ -30,6 +32,7 @@ public class Robot extends TimedRobot {
     private final HashMap<String, String> busNames = new HashMap<>();
 
     private final Lights lights;
+    private final Elevator elevator;
 
     private final List<ComponentVerifier.VerificationResult> results = new ArrayList<>();
 
@@ -41,6 +44,12 @@ public class Robot extends TimedRobot {
     public Robot() {
         m_robotContainer = new RobotContainer();
         lights = new Lights(1, 18);
+        elevator = new Elevator();
+
+        m_robotContainer.joystick.povLeft().onTrue(elevator.goToSetpoint(() -> Elevator.Setpoint.Middle));
+        m_robotContainer.joystick.povUp().onTrue(elevator.goToSetpoint(() -> Elevator.Setpoint.Top));
+        m_robotContainer.joystick.povDown().onTrue(elevator.goToSetpoint(() -> Elevator.Setpoint.Ground));
+
 
         //Pull the CAN ID to name pairings from the can.bus file and store them
         try (FileReader reader = new FileReader(Filesystem.getDeployDirectory() + "/can.bus")) {
@@ -104,6 +113,8 @@ public class Robot extends TimedRobot {
         if (m_autonomousCommand != null) {
             CommandScheduler.getInstance().cancel(m_autonomousCommand);
         }
+
+        CommandScheduler.getInstance().schedule(elevator.calibrateZero());
     }
 
     @Override

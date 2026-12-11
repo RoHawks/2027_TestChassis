@@ -24,7 +24,6 @@ public class Lights extends SubsystemBase {
         leds.setLength(length);
         leds.start();
 
-        register();
         setDefaultCommand(display(Color.kDarkRed));
     }
 
