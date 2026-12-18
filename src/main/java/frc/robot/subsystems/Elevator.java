@@ -264,9 +264,7 @@ public class Elevator extends SubsystemBase {
      * @return Command to run
      */
     public Command holdPosition() {
-        return runOnce(() ->
-            setpointRequest.withPosition(motor_id_20Position.getValue())
-        ).andThen(run(() -> {
+        return run(() -> {
             motor_id_20.setControl(setpointRequest);
         
             motor_id_51.setControl(setpointRequest);
@@ -280,8 +278,16 @@ public class Elevator extends SubsystemBase {
      * @return Command to run
      */
     public Command goToSetpoint(Supplier<Setpoint> setpoint) {
+        return runOnce(() -> setpointRequest.withPosition(setpoint.get().target))
+                .andThen(run(() -> {
+                    motor_id_20.setControl(setpointRequest);
+                }));
+    }
+
+    public Command changeSetpoint(double delta) {
         return run(() -> {
-            setpointRequest.withPosition(setpoint.get().target);
+            setpointRequest.withPosition(Rotations.of(Math.max(Math.min(setpointRequest.Position + delta, 4), 0)));
+
             motor_id_20.setControl(setpointRequest);
             motor_id_51.setControl(setpointRequest);
         });
