@@ -39,9 +39,9 @@ import edu.wpi.first.wpilibj2.command.button.Trigger;
 public class Elevator extends SubsystemBase {
     /** Position setpoints for the elevator. */
     public enum Setpoint {
-        Ground(Rotations.of(0)),
-        Top(Rotations.of(5.56)),
-        Middle(Rotations.of(2.78));
+        Middle(Rotations.of(1)),
+        Top(Rotations.of(5)),
+        Setpoint1(Rotations.of(0));
 
         /** The position target of the setpoint in angular units. */
         public final Angle target;
@@ -67,9 +67,11 @@ public class Elevator extends SubsystemBase {
     /* leader and follower motors */
     private final CANBus kCANBus = new CANBus("rio");
     private final TalonFX motor_id_20 = new TalonFX(20, kCANBus);
+    private final TalonFX motor_id_51 = new TalonFX(51, kCANBus);
 
     /* device status signals */
     private final StatusSignal<Angle> motor_id_20Position = motor_id_20.getPosition(false);
+    private final StatusSignal<Angle> motor_id_51Position = motor_id_51.getPosition(false);
     private final StatusSignal<AngularVelocity> motor_id_20Velocity = motor_id_20.getVelocity(false);
     private final StatusSignal<Current> motor_id_20TorqueCurrent = motor_id_20.getTorqueCurrent(false);
 
@@ -88,7 +90,12 @@ public class Elevator extends SubsystemBase {
 
     /* simulation */
     private final ElevatorSim elevatorSim_motor_id_20 = new ElevatorSim(
-        DCMotor.getKrakenX60Foc(1),
+        DCMotor.getKrakenX60Foc(2),
+        kGearRatio, 5, kDrumRadius.in(Meters),
+        0.0, kMaxHeight.in(Meters), true, 0.0
+    );
+    private final ElevatorSim elevatorSim_motor_id_51 = new ElevatorSim(
+        DCMotor.getKrakenX60Foc(2),
         kGearRatio, 5, kDrumRadius.in(Meters),
         0.0, kMaxHeight.in(Meters), true, 0.0
     );
@@ -99,8 +106,10 @@ public class Elevator extends SubsystemBase {
 
     /* Mechanism2d visualization of the elevator */
     private final Mechanism2d mech2d = new Mechanism2d(1, kMaxHeight.in(Meters));
-    private final MechanismLigament2d motor_id_20Mech2d = mech2d.getRoot("motor_id_20 Root", 0.500, 0)
+    private final MechanismLigament2d motor_id_20Mech2d = mech2d.getRoot("motor_id_20 Root", 0.333, 0)
         .append(new MechanismLigament2d("motor_id_20", elevatorSim_motor_id_20.getPositionMeters(), 90));
+    private final MechanismLigament2d motor_id_51Mech2d = mech2d.getRoot("motor_id_51 Root", 0.667, 0)
+        .append(new MechanismLigament2d("motor_id_51", elevatorSim_motor_id_51.getPositionMeters(), 90));
 
     /** Configs common across all motors. */
     private static final TalonFXConfiguration motorInitialConfigs = new TalonFXConfiguration();
@@ -113,6 +122,51 @@ public class Elevator extends SubsystemBase {
         .withMotorOutput(
             leaderInitialConfigs.MotorOutput.clone()
                 .withNeutralMode(NeutralModeValue.Coast)
+        )
+        .withCurrentLimits(
+            leaderInitialConfigs.CurrentLimits.clone()
+                .withStatorCurrentLimit(Amps.of(120))
+                .withStatorCurrentLimitEnable(true)
+        )
+        .withSlot0(
+            leaderInitialConfigs.Slot0.clone()
+                .withKP(40)
+                .withKI(0)
+                .withKD(0)
+                .withKS(0.2)
+                .withKV(1.44)
+                .withKA(0)
+                .withKG(0)
+                .withGravityType(GravityTypeValue.Elevator_Static)
+        )
+        .withFeedback(
+            leaderInitialConfigs.Feedback.clone()
+                .withSensorToMechanismRatio(12)
+        )
+        .withHardwareLimitSwitch(
+            leaderInitialConfigs.HardwareLimitSwitch.clone()
+                .withForwardLimitEnable(true)
+                .withForwardLimitAutosetPositionEnable(false)
+                .withForwardLimitRemoteSensorID(0)
+                .withForwardLimitSource(ForwardLimitSourceValue.LimitSwitchPin)
+                .withForwardLimitType(ForwardLimitTypeValue.NormallyOpen)
+                .withReverseLimitAutosetPositionEnable(false)
+                .withReverseLimitEnable(true)
+                .withReverseLimitRemoteSensorID(0)
+                .withReverseLimitSource(ReverseLimitSourceValue.LimitSwitchPin)
+                .withReverseLimitType(ReverseLimitTypeValue.NormallyOpen)
+        )
+        .withMotionMagic(
+            leaderInitialConfigs.MotionMagic.clone()
+                .withMotionMagicCruiseVelocity(RotationsPerSecond.of(5))
+                .withMotionMagicAcceleration(RotationsPerSecondPerSecond.of(30))
+        );
+
+    /** Configs for {@link #motor_id_51}. */
+    private final TalonFXConfiguration motor_id_51Configs = leaderInitialConfigs.clone()
+        .withMotorOutput(
+            leaderInitialConfigs.MotorOutput.clone()
+                .withNeutralMode(NeutralModeValue.Brake)
         )
         .withCurrentLimits(
             leaderInitialConfigs.CurrentLimits.clone()
@@ -149,7 +203,7 @@ public class Elevator extends SubsystemBase {
         )
         .withMotionMagic(
             leaderInitialConfigs.MotionMagic.clone()
-                .withMotionMagicCruiseVelocity(RotationsPerSecond.of(4))
+                .withMotionMagicCruiseVelocity(RotationsPerSecond.of(6.666666666666667))
                 .withMotionMagicAcceleration(RotationsPerSecondPerSecond.of(33.333333333333336))
         );
 
@@ -158,7 +212,15 @@ public class Elevator extends SubsystemBase {
             var status = motor_id_20.getConfigurator().apply(motor_id_20Configs);
             if (status.isOK()) break;
         }
+        for (int i = 0; i < kNumConfigAttempts; ++i) {
+            var status = motor_id_51.getConfigurator().apply(motor_id_51Configs);
+            if (status.isOK()) break;
+        }
 
+
+        /* set the default command to neutral output */
+        setDefaultCommand(manualDrive(() -> 0.0));
+        /* alternatively, the default command can hold position */
         // setDefaultCommand(holdPosition());
 
         SmartDashboard.putData("Elevator", mech2d);
@@ -173,6 +235,13 @@ public class Elevator extends SubsystemBase {
      */
     public Angle getPosition() {
         return motor_id_20Position.getValue();
+    }
+
+    /**
+     * @return The Position of the elevator
+     */
+    public Angle getPosition() {
+        return motor_id_51Position.getValue();
     }
 
     /**
@@ -199,6 +268,8 @@ public class Elevator extends SubsystemBase {
             setpointRequest.withPosition(motor_id_20Position.getValue())
         ).andThen(run(() -> {
             motor_id_20.setControl(setpointRequest);
+        
+            motor_id_51.setControl(setpointRequest);
         }));
     }
 
@@ -212,6 +283,7 @@ public class Elevator extends SubsystemBase {
         return run(() -> {
             setpointRequest.withPosition(setpoint.get().target);
             motor_id_20.setControl(setpointRequest);
+            motor_id_51.setControl(setpointRequest);
         });
     }
 
@@ -225,6 +297,7 @@ public class Elevator extends SubsystemBase {
         return run(() -> {
             manualRequest.withOutput(manualOutput.getAsDouble());
             motor_id_20.setControl(manualRequest);
+            motor_id_51.setControl(manualRequest);
         });
     }
 
@@ -238,12 +311,14 @@ public class Elevator extends SubsystemBase {
     public Command calibrateZero() {
         return run(() -> {
             motor_id_20.setControl(calibrationRequest);
+            motor_id_51.setControl(calibrationRequest);
         })
         .until(isHardStop)
         .andThen(
             manualDrive(() -> 0.0).withTimeout(0.25)
                 .finallyDo(() -> {
                     motor_id_20.setPosition(Rotations.of(0));
+                    motor_id_51.setPosition(Rotations.of(0));
                 })
         );
     }
@@ -253,6 +328,7 @@ public class Elevator extends SubsystemBase {
         /* refresh all status signals */
         BaseStatusSignal.refreshAll(
             motor_id_20Position,
+            motor_id_51Position,
             motor_id_20Velocity,
             motor_id_20TorqueCurrent
         );
@@ -260,11 +336,16 @@ public class Elevator extends SubsystemBase {
         motor_id_20Mech2d.setLength(
             motor_id_20Position.getValueAsDouble() * kDrumRadius.in(Meters) * 2 * Math.PI
         );
+        motor_id_51Mech2d.setLength(
+            motor_id_51Position.getValueAsDouble() * kDrumRadius.in(Meters) * 2 * Math.PI
+        );
     }
 
     private void startSimThread() {
         motor_id_20.getSimState().Orientation = ChassisReference.CounterClockwise_Positive;
         motor_id_20.getSimState().setMotorType(TalonFXSimState.MotorType.KrakenX60);
+        motor_id_51.getSimState().Orientation = ChassisReference.CounterClockwise_Positive;
+        motor_id_51.getSimState().setMotorType(TalonFXSimState.MotorType.KrakenX60);
 
         lastSimTime = Utils.getCurrentTimeSeconds();
 
@@ -276,13 +357,35 @@ public class Elevator extends SubsystemBase {
             lastSimTime = currentTime;
 
             final var motor_id_20Sim = motor_id_20.getSimState();
+            final var motor_id_51Sim = motor_id_51.getSimState();
 
             /* First set the supply voltage of all the devices */
             motor_id_20Sim.setSupplyVoltage(RobotController.getBatteryVoltage());
+            motor_id_51Sim.setSupplyVoltage(RobotController.getBatteryVoltage());
 
             /* Then calculate the new position and velocity of the simulated elevator */
-            elevatorSim_motor_id_20.setInputVoltage(motor_id_20Sim.getMotorVoltage());
+            var motor_id_20Sim_MotorVoltage = motor_id_20Sim.getMotorVoltage();
+            var motor_id_51Sim_MotorVoltage = motor_id_51Sim.getMotorVoltage();
+            {
+                final var elevatorPosDiff = elevatorSim_motor_id_20.getPositionMeters() -
+                    elevatorSim_motor_id_51.getPositionMeters();
+                final var simMotorVoltageDiff = motor_id_20Sim_MotorVoltage - motor_id_51Sim_MotorVoltage;
+                if (
+                    (elevatorPosDiff > 0.08 && simMotorVoltageDiff > 0.0) ||
+                    (elevatorPosDiff < -0.08 && simMotorVoltageDiff < 0.0)
+                ) {
+                    /* One motor is >8 cm higher than the other and driving further away,
+                     * elevator cannot tilt any further, use average motor voltage */
+                    final var avgSimMotorVoltage = (motor_id_20Sim_MotorVoltage + motor_id_51Sim_MotorVoltage) / 2.0;
+                    motor_id_20Sim_MotorVoltage = avgSimMotorVoltage;
+                    motor_id_51Sim_MotorVoltage = avgSimMotorVoltage;
+                }
+            }
+
+            elevatorSim_motor_id_20.setInputVoltage(motor_id_20Sim_MotorVoltage);
+            elevatorSim_motor_id_51.setInputVoltage(motor_id_51Sim_MotorVoltage);
             elevatorSim_motor_id_20.update(deltaTime);
+            elevatorSim_motor_id_51.update(deltaTime);
 
             /* Apply the new rotor position and velocity to the motors (before gear ratio) */
             motor_id_20Sim.setRawRotorPosition(
@@ -290,6 +393,12 @@ public class Elevator extends SubsystemBase {
             );
             motor_id_20Sim.setRotorVelocity(
                 RadiansPerSecond.of(elevatorSim_motor_id_20.getVelocityMetersPerSecond() / kDrumRadius.in(Meters) * kGearRatio)
+            );
+            motor_id_51Sim.setRawRotorPosition(
+                Radians.of(elevatorSim_motor_id_51.getPositionMeters() / kDrumRadius.in(Meters) * kGearRatio)
+            );
+            motor_id_51Sim.setRotorVelocity(
+                RadiansPerSecond.of(elevatorSim_motor_id_51.getVelocityMetersPerSecond() / kDrumRadius.in(Meters) * kGearRatio)
             );
         });
         simNotifier.startPeriodic(kSimLoopPeriod);

@@ -32,7 +32,7 @@ public class Robot extends TimedRobot {
     private final HashMap<String, String> busNames = new HashMap<>();
 
     private final Lights lights;
-    private final Elevator elevator;
+    // private final Elevator elevator;
 
     private final List<ComponentVerifier.VerificationResult> results = new ArrayList<>();
 
@@ -44,11 +44,11 @@ public class Robot extends TimedRobot {
     public Robot() {
         m_robotContainer = new RobotContainer();
         lights = new Lights(1, 18);
-        elevator = new Elevator();
+        // elevator = new Elevator();
 
-        m_robotContainer.joystick.povLeft().onTrue(elevator.goToSetpoint(() -> Elevator.Setpoint.Middle));
-        m_robotContainer.joystick.povUp().onTrue(elevator.goToSetpoint(() -> Elevator.Setpoint.Top));
-        m_robotContainer.joystick.povDown().onTrue(elevator.goToSetpoint(() -> Elevator.Setpoint.Ground));
+        // m_robotContainer.joystick.povLeft().onTrue(elevator.goToSetpoint(() -> Elevator.Setpoint.Middle));
+        // m_robotContainer.joystick.povUp().onTrue(elevator.goToSetpoint(() -> Elevator.Setpoint.Top));
+        // m_robotContainer.joystick.povDown().onTrue(elevator.goToSetpoint(() -> Elevator.Setpoint.Ground));
 
 
         //Pull the CAN ID to name pairings from the can.bus file and store them
@@ -114,7 +114,7 @@ public class Robot extends TimedRobot {
             CommandScheduler.getInstance().cancel(m_autonomousCommand);
         }
 
-        CommandScheduler.getInstance().schedule(elevator.calibrateZero());
+        // CommandScheduler.getInstance().schedule(elevator.calibrateZero());
     }
 
     @Override
