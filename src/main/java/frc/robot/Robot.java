@@ -6,7 +6,6 @@ package frc.robot;
 
 import com.ctre.phoenix6.HootAutoReplay;
 import edu.wpi.first.networktables.*;
-import edu.wpi.first.units.Units;
 import edu.wpi.first.wpilibj.Filesystem;
 import edu.wpi.first.wpilibj.RobotController;
 import edu.wpi.first.wpilibj.TimedRobot;
@@ -14,7 +13,7 @@ import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj.util.Color;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
-import edu.wpi.first.wpilibj2.command.Commands;
+import frc.robot.subsystems.Claw;
 import frc.robot.subsystems.Elevator;
 import frc.robot.subsystems.Lights;
 import frc.robot.verification.ComponentVerifier;
@@ -29,11 +28,12 @@ import java.util.List;
 public class Robot extends TimedRobot {
     private Command m_autonomousCommand;
 
-    private final RobotContainer m_robotContainer;
+    private final RobotContainer robotContainer = new RobotContainer();;
     private final HashMap<String, String> busNames = new HashMap<>();
 
-    private final Lights lights;
-    private final Elevator elevator;
+    private final Lights lights = new Lights(1, 18);
+    private final Elevator elevator = new Elevator();
+    private final Claw claw = new Claw();
 
     private final List<ComponentVerifier.VerificationResult> results = new ArrayList<>();
 
@@ -43,13 +43,10 @@ public class Robot extends TimedRobot {
         .withJoystickReplay();
 
     public Robot() {
-        m_robotContainer = new RobotContainer();
-        lights = new Lights(1, 18);
-        elevator = new Elevator();
-
-         m_robotContainer.joystick.povLeft().onTrue(elevator.goToSetpoint(() -> Elevator.Setpoint.Middle));
-         m_robotContainer.joystick.povUp().onTrue(elevator.goToSetpoint(() -> Elevator.Setpoint.Top));
-         m_robotContainer.joystick.povDown().onTrue(elevator.goToSetpoint(() -> Elevator.Setpoint.Setpoint1));
+        robotContainer.joystick.povDown().onTrue(elevator.goToSetpoint(() -> Elevator.Setpoint.Down));
+         robotContainer.joystick.povLeft().onTrue(elevator.goToSetpoint(() -> Elevator.Setpoint.Middle));
+         robotContainer.joystick.povUp().onTrue(elevator.goToSetpoint(() -> Elevator.Setpoint.Top));
+         robotContainer.joystick.y().whileTrue(claw.spin());
 
         //Pull the CAN ID to name pairings from the can.bus file and store them
         try (FileReader reader = new FileReader(Filesystem.getDeployDirectory() + "/can.bus")) {
@@ -67,7 +64,7 @@ public class Robot extends TimedRobot {
 
     @Override
     public void robotInit() {
-        results.addAll(ComponentVerifier.verify(m_robotContainer.drivetrain));
+        results.addAll(ComponentVerifier.verify(robotContainer.drivetrain));
         results.add(ComponentVerifier.verifyComponent("Battery", "Battery", () -> {
             double voltage = RobotController.getBatteryVoltage();
             if (voltage < 12.2) throw new RuntimeException("Voltage is " + voltage + " V, which is below expected.", new Throwable("FAILURE"));
@@ -95,7 +92,7 @@ public class Robot extends TimedRobot {
 
     @Override
     public void autonomousInit() {
-        m_autonomousCommand = m_robotContainer.getAutonomousCommand();
+        m_autonomousCommand = robotContainer.getAutonomousCommand();
 
         if (m_autonomousCommand != null) {
             CommandScheduler.getInstance().schedule(m_autonomousCommand);
