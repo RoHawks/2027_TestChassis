@@ -10,17 +10,12 @@ import com.ctre.phoenix6.BaseStatusSignal;
 import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.StatusSignal;
 import com.ctre.phoenix6.Utils;
+import com.ctre.phoenix6.configs.MotorOutputConfigs;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.controls.DutyCycleOut;
 import com.ctre.phoenix6.controls.MotionMagicVoltage;
 import com.ctre.phoenix6.hardware.TalonFX;
-import com.ctre.phoenix6.signals.ForwardLimitSourceValue;
-import com.ctre.phoenix6.signals.ForwardLimitTypeValue;
-import com.ctre.phoenix6.signals.GravityTypeValue;
-import com.ctre.phoenix6.signals.MotorAlignmentValue;
-import com.ctre.phoenix6.signals.NeutralModeValue;
-import com.ctre.phoenix6.signals.ReverseLimitSourceValue;
-import com.ctre.phoenix6.signals.ReverseLimitTypeValue;
+import com.ctre.phoenix6.signals.*;
 import com.ctre.phoenix6.sim.ChassisReference;
 import com.ctre.phoenix6.sim.TalonFXSimState;
 
@@ -203,25 +198,27 @@ public class Elevator extends SubsystemBase {
         )
         .withMotionMagic(
             leaderInitialConfigs.MotionMagic.clone()
-                .withMotionMagicCruiseVelocity(RotationsPerSecond.of(6.666666666666667))
-                .withMotionMagicAcceleration(RotationsPerSecondPerSecond.of(33.333333333333336))
-        );
+                .withMotionMagicCruiseVelocity(RotationsPerSecond.of(5))
+                .withMotionMagicAcceleration(RotationsPerSecondPerSecond.of(30))
+        )
+            .withMotorOutput(
+                    leaderInitialConfigs.MotorOutput.clone()
+                            .withInverted(InvertedValue.Clockwise_Positive)
+            );
 
     public Elevator() {
         for (int i = 0; i < kNumConfigAttempts; ++i) {
             var status = motor_id_20.getConfigurator().apply(motor_id_20Configs);
             if (status.isOK()) break;
         }
+
         for (int i = 0; i < kNumConfigAttempts; ++i) {
             var status = motor_id_51.getConfigurator().apply(motor_id_51Configs);
             if (status.isOK()) break;
         }
 
 
-        /* set the default command to neutral output */
-        setDefaultCommand(manualDrive(() -> 0.0));
-        /* alternatively, the default command can hold position */
-        // setDefaultCommand(holdPosition());
+        setDefaultCommand(holdPosition());
 
         SmartDashboard.putData("Elevator", mech2d);
 
@@ -235,13 +232,6 @@ public class Elevator extends SubsystemBase {
      */
     public Angle getPosition() {
         return motor_id_20Position.getValue();
-    }
-
-    /**
-     * @return The Position of the elevator
-     */
-    public Angle getPosition() {
-        return motor_id_51Position.getValue();
     }
 
     /**
@@ -268,7 +258,7 @@ public class Elevator extends SubsystemBase {
             motor_id_20.setControl(setpointRequest);
         
             motor_id_51.setControl(setpointRequest);
-        }));
+        });
     }
 
     /**
