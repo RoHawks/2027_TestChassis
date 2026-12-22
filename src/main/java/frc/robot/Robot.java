@@ -44,9 +44,11 @@ public class Robot extends TimedRobot {
 
     public Robot() {
         robotContainer.joystick.povDown().onTrue(elevator.goToSetpoint(() -> Elevator.Setpoint.Down));
-         robotContainer.joystick.povLeft().onTrue(elevator.goToSetpoint(() -> Elevator.Setpoint.Middle));
-         robotContainer.joystick.povUp().onTrue(elevator.goToSetpoint(() -> Elevator.Setpoint.Top));
-         robotContainer.joystick.y().whileTrue(claw.spin());
+        robotContainer.joystick.povLeft().onTrue(elevator.goToSetpoint(() -> Elevator.Setpoint.Middle));
+        robotContainer.joystick.povUp().onTrue(elevator.goToSetpoint(() -> Elevator.Setpoint.Top));
+        robotContainer.joystick.y().whileTrue(claw.intake());
+        robotContainer.joystick.x().whileTrue(claw.outtake());
+
 
         //Pull the CAN ID to name pairings from the can.bus file and store them
         try (FileReader reader = new FileReader(Filesystem.getDeployDirectory() + "/can.bus")) {
